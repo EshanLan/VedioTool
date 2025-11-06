@@ -1,0 +1,14 @@
+{
+  "name": "video-watermark-remover",
+  "version": "1.0.0",
+  "description": "视频去水印下载工具",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["视频去水印", "视频下载", "抖音下载"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {}
+}

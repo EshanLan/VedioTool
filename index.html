@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频去水印下载工具</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1677ff',
+                        secondary: '#36cfc9',
+                        dark: '#1d2129',
+                        light: '#f7f8fa'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .bg-gradient-custom {
+                background: linear-gradient(135deg, #1677ff 0%, #36cfc9 100%);
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+            .transition-all-300 {
+                transition: all 0.3s ease;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-md py-4">
+        <div class="container mx-auto px-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-magic text-primary text-2xl"></i>
+                <h1 class="text-xl font-bold text-dark">视频去水印下载工具</h1>
+            </div>
+            <div class="hidden md:flex items-center space-x-4">
+                <span class="text-gray-600 text-sm">安全 · 高效 · 免费</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区 -->
+    <main class="flex-grow container mx-auto px-4 py-8">
+        <!-- 密码验证页面 -->
+        <div id="password-page" class="max-w-md mx-auto bg-white rounded-xl shadow-lg p-8 transition-all duration-300">
+            <div class="text-center mb-8">
+                <i class="fa fa-lock text-primary text-4xl mb-4"></i>
+                <h2 class="text-2xl font-bold text-dark">请输入访问密码</h2>
+                <p class="text-gray-500 mt-2">本工具仅供学习使用</p>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700 mb-1">密码</label>
+                    <input type="password" id="password" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-300" placeholder="请输入密码">
+                </div>
+                <div id="password-error" class="hidden text-red-500 text-sm"></div>
+                <button id="verify-btn" class="w-full bg-primary text-white py-3 rounded-lg font-medium hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-300 flex items-center justify-center">
+                    <i class="fa fa-sign-in mr-2"></i>
+                    验证密码
+                </button>
+            </div>
+        </div>
+
+        <!-- 工具主页面 -->
+        <div id="main-page" class="hidden max-w-3xl mx-auto">
+            <!-- 链接输入区域 -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-6 transition-all duration-300 hover:shadow-xl">
+                <h2 class="text-xl font-bold text-dark mb-4">输入视频链接</h2>
+                <div class="space-y-4">
+                    <div>
+                        <textarea id="link-input" rows="3" class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-300" placeholder="请粘贴抖音等平台的分享链接..."></textarea>
+                    </div>
+                    <button id="parse-btn" class="w-full bg-primary text-white py-3 rounded-lg font-medium hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-300 flex items-center justify-center">
+                        <i class="fa fa-magic mr-2"></i>
+                        开始解析
+                    </button>
+                </div>
+            </div>
+
+            <!-- 解析结果区域 -->
+            <div id="result-area" class="hidden bg-white rounded-xl shadow-lg p-6 transition-all duration-300 hover:shadow-xl">
+                <h2 class="text-xl font-bold text-dark mb-4">解析结果</h2>
+                <div id="loading" class="hidden text-center py-8">
+                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary"></div>
+                    <p class="mt-4 text-gray-600">正在解析中，请稍候...</p>
+                </div>
+                <div id="error-message" class="hidden p-4 bg-red-50 border border-red-200 rounded-lg mb-4">
+                    <p class="text-red-600"><i class="fa fa-exclamation-circle mr-2"></i><span id="error-text"></span></p>
+                </div>
+                <div id="result-content" class="space-y-6">
+                    <!-- 视频标题 -->
+                    <div>
+                        <h3 class="text-sm font-medium text-gray-500 mb-1">视频标题</h3>
+                        <p id="video-title" class="text-gray-800 font-medium break-all"></p>
+                    </div>
+                    
+                    <!-- 封面预览 -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <h3 class="text-sm font-medium text-gray-500">封面预览</h3>
+                            <button id="download-cover" class="text-primary hover:text-primary/80 text-sm font-medium transition-colors duration-300">
+                                <i class="fa fa-download mr-1"></i> 下载封面
+                            </button>
+                        </div>
+                        <div class="bg-gray-100 rounded-lg overflow-hidden flex justify-center items-center min-h-[200px]">
+                            <img id="cover-image" class="max-w-full max-h-[300px] object-contain" src="" alt="封面预览">
+                        </div>
+                    </div>
+                    
+                    <!-- 视频下载 -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <h3 class="text-sm font-medium text-gray-500">视频下载</h3>
+                            <button id="download-video" class="bg-secondary text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-secondary/90 transition-colors duration-300">
+                                <i class="fa fa-download mr-1"></i> 下载视频
+                            </button>
+                        </div>
+                        <div id="video-info" class="p-4 bg-gray-50 rounded-lg">
+                            <p class="text-gray-600 text-sm"><i class="fa fa-info-circle mr-1"></i> 点击上方按钮下载无水印视频</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark text-gray-400 py-6">
+        <div class="container mx-auto px-4">
+            <div class="text-center text-sm">
+                <p>本工具仅供学习交流使用，请勿用于商业用途</p>
+                <p class="mt-2">© 2024 视频去水印下载工具</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // 全局变量存储解析结果
+        let parseResult = null;
+        
+        // 密码验证
+        document.getElementById('verify-btn').addEventListener('click', function() {
+            const password = document.getElementById('password').value;
+            const errorElem = document.getElementById('password-error');
+            
+            if (password === '123456') {
+                // 密码正确，切换到主页面
+                document.getElementById('password-page').classList.add('opacity-0', 'pointer-events-none');
+                setTimeout(() => {
+                    document.getElementById('password-page').classList.add('hidden');
+                    document.getElementById('main-page').classList.remove('hidden');
+                    setTimeout(() => {
+                        document.getElementById('main-page').classList.add('opacity-100');
+                    }, 50);
+                }, 300);
+            } else {
+                // 密码错误
+                errorElem.textContent = '密码错误，请重试';
+                errorElem.classList.remove('hidden');
+                // 3秒后自动隐藏错误信息
+                setTimeout(() => {
+                    errorElem.classList.add('hidden');
+                }, 3000);
+            }
+        });
+        
+        // 监听密码输入框的回车事件
+        document.getElementById('password').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('verify-btn').click();
+            }
+        });
+        
+        // 解析链接
+        document.getElementById('parse-btn').addEventListener('click', async function() {
+            const linkInput = document.getElementById('link-input').value.trim();
+            
+            if (!linkInput) {
+                showError('请输入视频链接');
+                return;
+            }
+            
+            // 提取链接
+            const url = extractUrl(linkInput);
+            if (!url) {
+                showError('无法从输入中提取有效链接');
+                return;
+            }
+            
+            // 显示结果区域和加载状态
+            document.getElementById('result-area').classList.remove('hidden');
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('error-message').classList.add('hidden');
+            document.getElementById('result-content').classList.add('hidden');
+            
+            try {
+                // 调用API解析视频
+                const result = await parseVideo(url);
+                parseResult = result;
+                
+                // 显示解析结果
+                document.getElementById('loading').classList.add('hidden');
+                document.getElementById('result-content').classList.remove('hidden');
+                
+                // 填充结果数据
+                document.getElementById('video-title').textContent = result.content.title;
+                document.getElementById('cover-image').src = cleanUrl(result.content.cover);
+                
+                // 滚动到结果区域
+                document.getElementById('result-area').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                
+            } catch (error) {
+                document.getElementById('loading').classList.add('hidden');
+                showError(error.message || '解析失败，请稍后重试');
+            }
+        });
+        
+        // 下载封面
+        document.getElementById('download-cover').addEventListener('click', function() {
+            if (!parseResult || !parseResult.content.cover) {
+                showError('没有可下载的封面');
+                return;
+            }
+            
+            const coverUrl = cleanUrl(parseResult.content.cover);
+            downloadFile(coverUrl, 'cover.jpg');
+        });
+        
+        // 下载视频
+        document.getElementById('download-video').addEventListener('click', function() {
+            if (!parseResult || !parseResult.content.url) {
+                showError('没有可下载的视频');
+                return;
+            }
+            
+            const videoUrl = cleanUrl(parseResult.content.url);
+            const title = parseResult.content.title || 'video';
+            // 生成安全的文件名
+            const fileName = generateSafeFileName(title) + '.mp4';
+            downloadFile(videoUrl, fileName);
+        });
+        
+        // 提取URL函数
+        function extractUrl(text) {
+            // 匹配http或https链接的正则表达式
+            const urlRegex = /(https?:\/\/[^\s"']+)/g;
+            const matches = text.match(urlRegex);
+            return matches ? matches[0] : null;
+        }
+        
+        // 清理URL中的空格和引号
+        function cleanUrl(url) {
+            // 移除首尾的空格和引号
+            return url.replace(/^[\s"'`]+|[\s"'`]+$/g, '');
+        }
+        
+        // 解析视频API调用
+        async function parseVideo(url) {
+            // API地址和密钥
+            const apiKey = 'your-api-key'; // 注意：实际使用时需要替换为真实密钥
+            const apiUrl = `https://api.guijianpan.com/waterRemoveDetail/xxmQsyByAk?ak=${apiKey}&link=${encodeURIComponent(url)}`;
+            
+            // 由于跨域限制，这里使用代理服务或模拟数据
+            // 注意：在实际部署时，需要处理跨域问题
+            
+            // 模拟数据（用于演示）
+            return {
+                "accessToken": "",
+                "code": "10000",
+                "msg": "成功!",
+                "content": {
+                    "author": "",
+                    "avatar": "",
+                    "cover": "https://p26-sign.douyinpic.com/tos-cn-p-0015c000-ce/o8UTSAHbv4KjhggioEv4TFAeefM1ZwQH2sYeD7~tplv-dy-resize-walign-adapt-aq:720:q75.webp?lk3s=138a59ce&x-expires=1756515600&x-signature=%2FhPB1b95JwIWcplIBp%2BUI4E1yAw%3D&from=327834062&s=PackSourceEnum_AWEME_DETAIL&se=false&sc=cover&biz_tag=aweme_video&l=20250816093602CF8E8B9092420311F682",
+                    "coverList": [],
+                    "headUrl": "",
+                    "imageList": [],
+                    "likeNum": 0,
+                    "msg": "",
+                    "originText": "https://v.douyin.com/ZOqdo9qsYuY",
+                    "shortUrl": "https://v.douyin.com/ZOqdo9qsYuY",
+                    "shuiYinPlatform": null,
+                    "success": true,
+                    "title": "随意搭讪韩国美女，印度富人区的三哥能有多自信？ #外国人 #歪果仁真会玩 #印度 #旅行 #看世界",
+                    "type": "VIDEO",
+                    "url": "https://v9-default.365yg.com/2e3a0ce3b41372f7fe68bd18b4143c7e/689fef86/video/tos/cn/tos-cn-ve-15c000-ce/oIR085Eh9CfIXAL7fJRE1wVRdCBIgreuksvGIs/?a=2011&ch=0&cr=0&dr=0&cd=0%7C0%7C0%7C0&cv=1&br=3144&bt=3144&cs=0&ds=3&ft=aT_7TQQqUYqfJEZPo0OW_QYaUqiXXtqmRVJEjUJEpvPD-Ipz&mime_type=video_mp4&qs=0&rc=ZWRpaTU1ODM8M2ZlZDg6OEBpM3lqaHk5cjplNTMzbGkzNEAxMDJjMi4yXy4xMjIwLS0yYSNqZWhsMmRrby9hLS1kLWJzcw%3D%3D&btag=c0000e00030000&dy_q=1755308162&feature_id=fea919893f650a8c49286568590446ef&l=20250816093602F50CD29B5E9166D76423",
+                    "videoList": []
+                },
+                "timestamp": Date.now()
+            };
+            
+            // 实际API调用代码（注释掉以避免跨域问题）
+            /*
+            const response = await fetch(apiUrl);
+            if (!response.ok) {
+                throw new Error('API请求失败');
+            }
+            const data = await response.json();
+            if (data.code !== '10000') {
+                throw new Error(data.msg || '解析失败');
+            }
+            return data;
+            */
+        }
+        
+        // 下载文件函数
+        function downloadFile(url, filename) {
+            // 创建一个临时的a标签
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            
+            // 模拟点击下载
+            document.body.appendChild(link);
+            link.click();
+            
+            // 清理
+            setTimeout(() => {
+                document.body.removeChild(link);
+            }, 100);
+        }
+        
+        // 生成安全的文件名
+        function generateSafeFileName(title) {
+            // 移除特殊字符，保留中文、英文、数字
+            return title.replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, '_').substring(0, 50);
+        }
+        
+        // 显示错误信息
+        function showError(message) {
+            const errorElem = document.getElementById('error-text');
+            errorElem.textContent = message;
+            document.getElementById('error-message').classList.remove('hidden');
+            
+            // 滚动到错误信息
+            document.getElementById('error-message').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            
+            // 3秒后自动隐藏错误信息
+            setTimeout(() => {
+                document.getElementById('error-message').classList.add('hidden');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
